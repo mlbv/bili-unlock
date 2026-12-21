@@ -24,6 +24,7 @@ test('signParams sorts keys and appends md5 sign', () => {
 
 const BASE = ['src/md5.js', 'src/base.js', 'src/auth.js', 'src/unlock.js']
 const noStorage = { localStorage: { getItem: () => null } }
+const fakeSession = (m = new Map()) => ({ getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) })
 const blockedData = () => ({
     play_video_type: 'none',
     arc: { biz_type: 2, aid: 867288412, cid: 1091578122, bvid: 'BV1A54y1F7v6' },
@@ -69,7 +70,7 @@ test('hooks route blocked pages to playview and rewrite matching fetch and XHR r
         open() {}
         send() { this.sentNatively = true }
     }
-    const { installHooks } = load([...BASE, 'src/hook.js'], '{ installHooks }', { window: win, XMLHttpRequest: FakeXHR, ...noStorage })
+    const { installHooks } = load([...BASE, 'src/hook.js'], '{ installHooks }', { window: win, XMLHttpRequest: FakeXHR, sessionStorage: fakeSession(), ...noStorage })
     installHooks([[/\/\/api\.bilibili\.com\/ogv\/player\/playview\?/, async (body, url) => ({ code: 0, data: { aid: body.data.arc.aid, url } })]])
 
     const hydrate = { code: 0, result: blockedData() }
@@ -103,4 +104,28 @@ test('hooks route blocked pages to playview and rewrite matching fetch and XHR r
     other.open('GET', 'https://api.bilibili.com/x/web-interface/nav')
     other.send()
     assert.equal(other.sentNatively, true)
+})
+
+test('late injection keeps page globals and reloads a blocked page once', async () => {
+    const hydrate = { code: 0, result: blockedData() }
+    let created, reloads = 0
+    const nano = { createPlayer: c => { created = c } }
+    const win = { fetch: async () => new Response('{}'), __PLAYURL_HYDRATE_DATA__: hydrate, nano }
+    const globals = {
+        window: win, XMLHttpRequest: class extends EventTarget {}, ...noStorage,
+        location: { href: 'https://www.bilibili.com/bangumi/play/ep1', reload: () => { reloads++ } },
+        sessionStorage: fakeSession(),
+    }
+    const { installHooks } = load([...BASE, 'src/hook.js'], '{ installHooks }', globals)
+    installHooks([])
+    assert.equal(win.__PLAYURL_HYDRATE_DATA__, hydrate)
+    assert.deepEqual(hydrate.result, blockedData())
+    assert.equal(win.nano, nano)
+    win.nano.createPlayer({ prefetch: { playUrl: hydrate } })
+    assert.deepEqual(created, {})
+    assert.equal(reloads, 1)
+
+    const again = load([...BASE, 'src/hook.js'], '{ installHooks }', { ...globals, window: { ...win, nano: { createPlayer() {} } } })
+    again.installHooks([])
+    assert.equal(reloads, 1, 'no reload loop')
 })

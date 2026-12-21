@@ -339,23 +339,35 @@ function scanEpisodes(v, epByCid) {
 // 番剧页的内联脚本用内嵌的 __PLAYURL_HYDRATE_DATA__ 建播放器；没有 result 时，页面在 React 里自己建播放器、
 // 请求 /ogv/player/playview（页内切集也走这条路）。被地区限制时让页面走后一条路，再改写 playview 的返回。
 
-// 页面里只有一处赋值，用访问器接住
+// 页面对 window[name] 的赋值交给 fn(v, late)；脚本注入晚于赋值时（如浏览器恢复标签页），直接处理已有的值
 function onAssign(name, fn) {
+    if (window[name] !== undefined) return fn(window[name], true)
     let value
     Object.defineProperty(window, name, {
         configurable: true,
         enumerable: true,
         get: () => value,
-        set(v) { value = v; fn(v) },
+        set(v) { value = v; fn(v, false) },
     })
+}
+
+// 注入晚了，内联脚本已经按被限制的数据建好播放器，只能刷新；每页只刷一次，避免循环
+const LATE_KEY = 'bu_late_reload'
+function reloadOnce() {
+    if (sessionStorage.getItem(LATE_KEY) === location.href) return log('injected late again, not reloading')
+    sessionStorage.setItem(LATE_KEY, location.href)
+    log('injected late, reloading')
+    location.reload()
 }
 
 // routes：[[正则, async (body, url) => 替换后的 body，或空值保留原样]]
 function installHooks(routes) {
     // 只在内联脚本执行期间藏起被限制的 result；随后放回，React 注水时和服务端渲染一致
-    onAssign('__PLAYURL_HYDRATE_DATA__', v => {
+    onAssign('__PLAYURL_HYDRATE_DATA__', (v, late) => {
         const r = v && v.result
         if (!isAreaBlocked(r)) return
+        if (late) return reloadOnce()
+        sessionStorage.removeItem(LATE_KEY)
         delete v.result
         queueMicrotask(() => { v.result = r })
         log('deferred blocked SSR playurl')
