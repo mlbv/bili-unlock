@@ -1,24 +1,24 @@
-// ---- 识别被区域限制的番剧页，向代理要播放地址 ----
+// ---- 识别被地区限制的剧集，向代理要播放地址，改写成可播放的 playview ----
 
-function readPlayInfo() {
-    const pi = window.__PLAYURL_HYDRATE_DATA__ || window.__playinfo__
-    const r = pi && (pi.result || pi.data)
-    if (!r) return null
-    const blocked = (r.plugins || []).some(p => p && p.name === 'AreaLimitPanel' && p.config && p.config.is_block)
-        || r.play_video_type === 'none' && /AREA|LIMIT/i.test(JSON.stringify(r.play_check || ''))
-    const ep = (r.play_view_business_info && r.play_view_business_info.episode_info) || {}
-    const sup = (r.supplement && r.supplement.ogv_episode_info) || {}
-    const arc = r.arc || {}
-    return {
-        blocked,
-        playType: r.play_video_type,
-        isDrm: !!(r.video_info && r.video_info.is_drm),
-        epId: ep.ep_id || sup.episode_id,
-        cid: ep.cid || arc.cid,
-        aid: ep.aid || arc.aid,
-        seasonId: r.supplement && r.supplement.ogv_season_info && r.supplement.ogv_season_info.season_id,
-    }
-}
+// d：playview 接口返回的 data，或页面内嵌数据里的 result
+const isAreaBlocked = d => !!d && (d.plugins || []).some(p => p && p.name === 'AreaLimitPanel' && p.config && p.config.is_block)
+
+const playInfo = d => ({
+    epId: d.supplement.ogv_episode_info.episode_id,
+    cid: d.arc.cid,
+    aid: d.arc.aid,
+    isDrm: !!d.arc.is_drm,
+})
+
+const playurlQuery = info => ({ avid: info.aid, cid: info.cid, ep_id: info.epId, qn: 127, fnver: 0, fnval: 4048, fourk: 1 })
+
+// 代理给的是 /pgc/player/web/playurl 的 result，和 playview 的 video_info 同构
+const unlockedPlayview = (d, result) => ({
+    ...d,
+    play_video_type: result.is_preview ? 'preview' : 'whole',
+    plugins: d.plugins.filter(p => p.name !== 'AreaLimitPanel'),
+    video_info: { ...d.video_info, ...result },
+})
 
 // 从页面的番剧信息里推断地区，决定先用哪个 area 参数
 function guessAreas() {
@@ -54,22 +54,21 @@ function explainCode(code, message) {
     return m ? `${m}（${code}${message ? ' ' + message : ''}）` : `${code} ${message || ''}`.trim()
 }
 
-function playurlUrl(server, info, area) {
-    const q = new URLSearchParams({
-        avid: info.aid || '', cid: info.cid || '', ep_id: info.epId,
-        qn: 127, fnver: 0, fnval: 4048, fourk: 1, area,
-    })
+// 代理（如 BiliRoaming-Rust-Server）必须有 ep_id
+function playurlUrl(server, query, area) {
+    const q = new URLSearchParams(query)
+    q.set('area', area)
     if (auth.accessKey) q.set('access_key', auth.accessKey)
     return `${server.replace(/\/+$/, '')}/pgc/player/web/playurl?${q}`
 }
 
-async function requestPlayurl(info) {
+async function requestPlayurl(query) {
     const errors = []
     let needAuth = !auth.accessKey
     for (const server of config.servers) {
         for (const area of guessAreas()) {
             try {
-                const j = await fetchJSON(playurlUrl(server, info, area), { credentials: 'omit' })
+                const j = await fetchJSON(playurlUrl(server, query, area), { credentials: 'omit' })
                 const result = j.result || j.data
                 log('playurl', server, area, 'code=' + j.code, j.message || '', result && result.dash ? 'dash' : (result && result.durl ? 'durl' : ''))
                 if (j.code === 0 && result && (result.dash || result.durl)) return { result, server, area }
@@ -89,11 +88,11 @@ async function requestPlayurl(info) {
 }
 
 // 设置面板里的“测试”：只测当前视频在这台服务器上能不能拿到地址
-async function probeServer(server, info) {
+async function probeServer(server, query) {
     const t0 = performance.now()
     for (const area of guessAreas()) {
         try {
-            const j = await fetchJSON(playurlUrl(server, info, area), { credentials: 'omit' })
+            const j = await fetchJSON(playurlUrl(server, query, area), { credentials: 'omit' })
             const ms = Math.round(performance.now() - t0)
             const r = j.result || j.data
             if (j.code === 0 && r && (r.dash || r.durl)) return { ok: true, text: `可用 · ${AREA_NAME[area]} · ${ms}ms` }
@@ -103,4 +102,16 @@ async function probeServer(server, info) {
         }
     }
     return { ok: false, text: '各地区都不行' }
+}
+
+// 选集接口把被地区限制的剧集角标换成灰色的“受限”，原来的角标文字（如“会员”）还在 badge 里。
+// 顺便记下 cid → ep_id：其它脚本请求旧版 playurl 时只带 cid
+function scanEpisodes(v, epByCid) {
+    if (Array.isArray(v)) v.forEach(x => scanEpisodes(x, epByCid))
+    else if (v && typeof v === 'object') {
+        if (v.badge_info && v.badge_info.text === '受限') v.badge_info = { bg_color: '#FB7299', bg_color_night: '#D44E7D', text: v.badge || '' }
+        if (v.ep_id && v.cid) epByCid.set(String(v.cid), v.ep_id)
+        for (const x of Object.values(v)) scanEpisodes(x, epByCid)
+    }
+    return v
 }

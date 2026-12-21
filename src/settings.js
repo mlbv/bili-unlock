@@ -1,14 +1,5 @@
 // ---- 设置面板 ----
 
-const QUALITY_PREFS = [
-    { value: 127, label: '最高可用' },
-    { value: 120, label: '4K' },
-    { value: 112, label: '1080P 高码率' },
-    { value: 80, label: '1080P' },
-    { value: 64, label: '720P' },
-    { value: 32, label: '480P（省流量）' },
-]
-
 function openSettings(layer, { onChange } = {}) {
     layer.querySelector('.bu-modal')?.remove()
     const changed = { servers: false, auth: false }
@@ -86,10 +77,8 @@ function openSettings(layer, { onChange } = {}) {
                 el('button', {
                     class: 'bu-btn sm ghost', text: '测试当前视频', on: {
                         click: async (e) => {
-                            const info = readPlayInfo()
-                            if (!info || !info.epId) { alert('请在番剧/影视播放页使用'); return }
                             e.target.disabled = true; e.target.textContent = '测试中…'
-                            for (const s of config.servers) { status[s] = { text: '…' }; renderServers() ; status[s] = await probeServer(s, info) }
+                            for (const s of config.servers) { status[s] = { text: '…' }; renderServers(); status[s] = await probeServer(s, playurlQuery(lastInfo)) }
                             renderServers()
                         }
                     }
@@ -101,31 +90,6 @@ function openSettings(layer, { onChange } = {}) {
     }
     renderServers()
     sheet.appendChild(srvSec)
-
-    // 播放
-    const qSel = el('select', { class: 'bu-select' }, QUALITY_PREFS.map(q => el('option', { value: String(q.value), text: q.label })))
-    qSel.value = String(config.quality)
-    qSel.addEventListener('change', () => { config.quality = Number(qSel.value) })
-    sheet.appendChild(el('div', { class: 'bu-sec' }, [
-        el('h5', { text: '播放' }),
-        el('div', { class: 'bu-row' }, [el('div', { class: 'bu-grow', text: '默认画质' }), qSel]),
-        el('div', { class: 'bu-row' }, [el('div', { class: 'bu-grow' }, ['记住播放进度', el('span', { class: 'bu-hint', text: '下次打开同一集从上次的位置继续' })]), switchEl(config.resume, v => { config.resume = v })]),
-        el('div', { class: 'bu-row' }, [el('div', { class: 'bu-grow' }, ['自动播放', el('span', { class: 'bu-hint', text: '解锁成功后立即开始播放' })]), switchEl(config.autoplay, v => { config.autoplay = v })]),
-        el('div', { class: 'bu-row' }, [el('div', { class: 'bu-grow' }, ['快捷键', el('span', { class: 'bu-hint', html: '<span class="bu-kbd">空格</span>播放/暂停 <span class="bu-kbd">←</span><span class="bu-kbd">→</span>快退/快进 5 秒 <span class="bu-kbd">↑</span><span class="bu-kbd">↓</span>音量 <span class="bu-kbd">F</span>全屏 <span class="bu-kbd">M</span>静音 <span class="bu-kbd">[</span><span class="bu-kbd">]</span>倍速' })])]),
-    ]))
-
-    // 加速
-    const mode = acceleratorMode()
-    sheet.appendChild(el('div', { class: 'bu-sec' }, [
-        el('h5', { text: '播放加速' }),
-        el('div', { class: 'bu-row' }, [
-            el('div', { class: 'bu-grow' }, [
-                mode ? `内置加速：${ACCEL_MODE_NAME[mode] || mode}` : '内置加速未运行',
-                el('span', { class: 'bu-hint', text: '自动为卡顿的视频换更快的 CDN 线路，解锁后的视频同样有效。基于 realzza/bilibili-accelerator。' }),
-            ]),
-            el('button', { class: 'bu-btn sm ghost', text: '打开加速面板', on: { click: () => { close(); if (!openAcceleratorPanel()) alert('没找到加速面板（页面右下角的 ⚡）') } } }),
-        ]),
-    ]))
 
     sheet.appendChild(el('div', { class: 'bu-sec' }, [
         el('div', { class: 'bu-row' }, [

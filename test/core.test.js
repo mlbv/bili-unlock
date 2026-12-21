@@ -22,38 +22,85 @@ test('signParams sorts keys and appends md5 sign', () => {
     assert.equal(q, 'appkey=k&local_id=0&ts=1&sign=' + md5('appkey=k&local_id=0&ts=1sec'))
 })
 
-test('buildMpd produces representations with segment ranges', () => {
-    const fakeWindow = { MediaSource: { isTypeSupported: () => true } }
-    const { buildMpd } = load(['src/md5.js', 'src/base.js', 'src/player.js'], '{ buildMpd }', { window: fakeWindow, MediaSource: fakeWindow.MediaSource })
-    const mpd = buildMpd({
-        duration: 120,
-        video: [
-            { id: 80, codecid: 7, codecs: 'avc1.640032', mimeType: 'video/mp4', width: 1920, height: 1080, frameRate: '25', bandwidth: 3000000, baseUrl: 'https://cdn/a.m4s?x=1&y=2', segment_base: { initialization: '0-1000', index_range: '1001-2000' } },
-            { id: 80, codecid: 12, codecs: 'hev1.1.6.L120.90', mimeType: 'video/mp4', width: 1920, height: 1080, frameRate: '25', bandwidth: 1500000, baseUrl: 'https://cdn/h.m4s', segment_base: { initialization: '0-900', index_range: '901-1800' } },
-        ],
-        audio: [{ id: 30280, codecs: 'mp4a.40.2', mimeType: 'audio/mp4', bandwidth: 192000, baseUrl: 'https://cdn/au.m4s', segment_base: { initialization: '0-800', index_range: '801-1500' } }],
-    })
-    assert.match(mpd, /mediaPresentationDuration="PT120S"/)
-    assert.match(mpd, /codecs="avc1\.640032"/)
-    assert.doesNotMatch(mpd, /hev1/, 'AVC preferred when available')
-    assert.match(mpd, /a\.m4s\?x=1&amp;y=2/)
-    assert.match(mpd, /indexRange="1001-2000"><Initialization range="0-1000"/)
-    assert.match(mpd, /contentType="audio"/)
+const BASE = ['src/md5.js', 'src/base.js', 'src/auth.js', 'src/unlock.js']
+const noStorage = { localStorage: { getItem: () => null } }
+const blockedData = () => ({
+    play_video_type: 'none',
+    arc: { biz_type: 2, aid: 867288412, cid: 1091578122, bvid: 'BV1A54y1F7v6' },
+    supplement: { ogv_episode_info: { episode_id: 744327 }, ogv_season_info: { season_id: 44847 } },
+    plugins: [{ name: 'AreaLimitPanel', config: { is_block: true } }, { name: 'Other', config: {} }],
+    video_info: { clip_info_list: [] },
 })
 
-test('readPlayInfo detects AreaLimitPanel block', () => {
-    const win = {
-        __PLAYURL_HYDRATE_DATA__: { code: 0, result: {
-            play_video_type: 'none', arc: { aid: 1, cid: 2 },
-            plugins: [{ name: 'AreaLimitPanel', config: { is_block: true } }],
-            play_view_business_info: { episode_info: { aid: 867288412, cid: 1091578122, ep_id: 744327 } },
-            supplement: { ogv_season_info: { season_id: 44847 } }, video_info: { is_drm: null },
-        } },
+test('blocked playview is rewritten with the proxy stream', () => {
+    const { isAreaBlocked, playInfo, unlockedPlayview } = load(BASE, '{ isAreaBlocked, playInfo, unlockedPlayview }', noStorage)
+    const d = blockedData()
+    assert.equal(isAreaBlocked(d), true)
+    assert.deepEqual(playInfo(d), { epId: 744327, cid: 1091578122, aid: 867288412, isDrm: false })
+    const u = unlockedPlayview(d, { quality: 80, dash: { video: [], audio: [] }, is_preview: 0 })
+    assert.equal(u.play_video_type, 'whole')
+    assert.equal(isAreaBlocked(u), false)
+    assert.deepEqual(u.plugins.map(p => p.name), ['Other'])
+    assert.deepEqual(u.video_info, { clip_info_list: [], quality: 80, dash: { video: [], audio: [] }, is_preview: 0 })
+    assert.equal(unlockedPlayview(d, { is_preview: 1 }).play_video_type, 'preview')
+})
+
+test('episode badges are restored and cids mapped to episodes', () => {
+    const { scanEpisodes, playurlQuery } = load(BASE, '{ scanEpisodes, playurlQuery }', noStorage)
+    const grey = { bg_color: '#999999', bg_color_night: '#727272', text: '受限' }
+    const body = { code: 0, result: { sections: [{ pages: [{ episodes: [
+        { ep_id: 11, cid: 101, badge: '', badge_info: { ...grey } },
+        { ep_id: 12, cid: 102, badge: '会员', badge_info: { ...grey } },
+        { ep_id: 13, cid: 103, badge: '独家', badge_info: { bg_color: '#00C0FF', bg_color_night: '#0B91BE', text: '独家' } },
+    ] }] }] } }
+    const epByCid = new Map()
+    const eps = scanEpisodes(body, epByCid).result.sections[0].pages[0].episodes
+    assert.deepEqual(eps.map(e => e.badge_info.text), ['', '会员', '独家'])
+    assert.equal(eps[1].badge_info.bg_color, '#FB7299')
+    assert.equal(eps[2].badge_info.bg_color, '#00C0FF')
+    assert.deepEqual([...epByCid], [['101', 11], ['102', 12], ['103', 13]])
+    assert.deepEqual(playurlQuery({ aid: 1, cid: 2, epId: 3 }), { avid: 1, cid: 2, ep_id: 3, qn: 127, fnver: 0, fnval: 4048, fourk: 1 })
+})
+
+test('hooks route blocked pages to playview and rewrite matching fetch and XHR responses', async () => {
+    const blocked = { code: 0, message: '0', data: blockedData() }
+    const win = { fetch: async () => new Response(JSON.stringify(blocked), { headers: { 'content-type': 'application/json' } }) }
+    class FakeXHR extends EventTarget {
+        open() {}
+        send() { this.sentNatively = true }
     }
-    const { readPlayInfo } = load(['src/md5.js', 'src/base.js', 'src/auth.js', 'src/unlock.js'], '{ readPlayInfo }', { window: win, localStorage: { getItem: () => null } })
-    const info = readPlayInfo()
-    assert.equal(info.blocked, true)
-    assert.equal(info.epId, 744327)
-    assert.equal(info.cid, 1091578122)
-    assert.equal(info.isDrm, false)
+    const { installHooks } = load([...BASE, 'src/hook.js'], '{ installHooks }', { window: win, XMLHttpRequest: FakeXHR, ...noStorage })
+    installHooks([[/\/\/api\.bilibili\.com\/ogv\/player\/playview\?/, async (body, url) => ({ code: 0, data: { aid: body.data.arc.aid, url } })]])
+
+    const hydrate = { code: 0, result: blockedData() }
+    win.__PLAYURL_HYDRATE_DATA__ = hydrate
+    assert.equal(hydrate.result, undefined, 'hidden from the inline bootstrap')
+    await Promise.resolve()
+    assert.deepEqual(hydrate.result, blockedData(), 'restored before React hydrates')
+    win.__PLAYURL_HYDRATE_DATA__ = { code: 0, result: { plugins: [] } }
+    assert.deepEqual(win.__PLAYURL_HYDRATE_DATA__.result, { plugins: [] })
+
+    let config
+    win.nano = { createPlayer: c => { config = c; return 'player' } }
+    assert.equal(win.nano.createPlayer({ kind: 1, prefetch: { playUrl: hydrate } }), 'player')
+    assert.deepEqual(config, { kind: 1 })
+    win.nano.createPlayer({ prefetch: { playUrl: { result: { plugins: [] } } } })
+    assert.ok(config.prefetch)
+
+    const pvUrl = '//api.bilibili.com/ogv/player/playview?biz_type=ogv&ep_id=744327'
+    assert.deepEqual((await (await win.fetch(pvUrl)).json()).data, { aid: 867288412, url: pvUrl })
+    assert.deepEqual(await (await win.fetch('https://api.bilibili.com/pgc/view/web/ep/page?ep_id=1')).json(), blocked)
+
+    const xhr = new FakeXHR()
+    xhr.responseType = 'json'
+    xhr.open('GET', pvUrl)
+    const loaded = new Promise(resolve => xhr.addEventListener('load', resolve))
+    xhr.send()
+    await loaded
+    assert.equal(xhr.readyState, 4)
+    assert.deepEqual(xhr.response.data, { aid: 867288412, url: pvUrl })
+    const other = new FakeXHR()
+    other.open('GET', 'https://api.bilibili.com/x/web-interface/nav')
+    other.send()
+    assert.equal(other.sentNatively, true)
 })

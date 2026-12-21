@@ -2,7 +2,7 @@
   "name": "bili-unlock",
   "version": "1.0.0",
   "private": true,
-  "description": "Userscript: watch region-locked Bilibili content from abroad via a proxy, with built-in playback acceleration.",
+  "description": "Userscript: watch region-locked Bilibili content from abroad via a proxy, in Bilibili's own player.",
   "repository": "github:LucasYanzy/bili-unlock",
   "license": "MIT",
   "type": "module",

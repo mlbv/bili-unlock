@@ -2,7 +2,7 @@
 
 # bili-unlock
 
-**Watch region-locked Bilibili anime and films from abroad — with built-in playback acceleration. One userscript.**
+**Watch region-locked Bilibili anime and films from abroad, in Bilibili's own player. One userscript.**
 
 [![version](https://img.shields.io/github/v/release/LucasYanzy/bili-unlock?label=version&color=00aeec)](https://github.com/LucasYanzy/bili-unlock/releases)
 [![license](https://img.shields.io/github/license/LucasYanzy/bili-unlock?color=fb7299)](./LICENSE)
@@ -10,19 +10,20 @@
 
 [中文](./README.md)
 
-<img src="docs/player.png" alt="bili-unlock player: unlocked badge, quality menu, speed, accelerator, fullscreen, settings" width="820">
+<img src="docs/unlock-card.png" alt="The unlock panel shown in place of the player the first time a show is region-locked" width="820">
 
 </div>
 
 > Opened a Bilibili show abroad and got *"Sorry, this content is not available in your region"*?
-> Install bili-unlock, click **Authorize & Play** once, and it plays right where the original player was.
+> Install bili-unlock, click **Authorize & Play** once, and Bilibili's own player just plays it.
 
 ## Features
 
 - 🔓 **Region unlock** for bangumi, movies and documentaries, via proxies speaking the [BiliRoaming](https://github.com/yujincheng08/BiliRoaming) protocol. Mainland / HK / TW areas are tried automatically.
-- ⚡ **Built-in acceleration** from [bilibili-accelerator](https://github.com/realzza/bilibili-accelerator): switches stalling videos to faster CDN hosts, for regular and unlocked videos alike.
-- 🎬 **A proper player**: up to 4K, named quality menu, playback speed, web fullscreen, keyboard shortcuts, **resume where you left off**, autoplay.
-- 🧭 **Built for the 2026 bangumi page**: reads the server-rendered page data instead of the API interception older scripts relied on (which no longer works); survives React re-renders.
+- 🎬 **Native player**: unlocked videos play in Bilibili's own player, with its quality menu, speed, danmaku, fullscreen and shortcuts; switching episodes on the page unlocks them too, and the episode list drops its "受限" (restricted) badges.
+- 📥 **Works with downloaders**: video downloads from scripts such as Bilibili-Evolved get the unlocked streams as well.
+- ⚡ **Works with accelerators**: since playback goes through Bilibili's player, [Bilibili Thread Ripper](https://github.com/MrTangLuyao/Bilibili-thread-ripper) can speed up unlocked videos abroad.
+- 🧭 **Built for the 2026 bangumi page**: only rewrites the page's own playback-data request; the player and the page rendering stay untouched.
 - 🔐 **No password involved**: authorization reuses your current Bilibili session; the token stays in your browser and renews itself silently.
 - ⚙️ **Visual settings**: add / reorder proxies, test which proxy can play the current video, see your auth status.
 - 🧩 **Single file, zero dependencies**: Safari (Userscripts), Chrome / Edge / Firefox (Tampermonkey, Violentmonkey).
@@ -33,17 +34,17 @@
    - **Safari (macOS)**: [Userscripts](https://apps.apple.com/app/userscripts/id1463298887) from the App Store; enable it and allow `bilibili.com`.
    - **Chrome / Edge / Firefox**: [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/). On recent Chrome / Edge, also turn on **Allow user scripts** in the extension details.
 2. Open 👉 **[bili-unlock.user.js](https://raw.githubusercontent.com/LucasYanzy/bili-unlock/main/dist/bili-unlock.user.js)** and click Install.
-3. Reload any open Bilibili tab. A ⚡ button in the bottom-right corner means it's running.
+3. Reload any open Bilibili tab.
 
-> Disable **bilibili-accelerator** or the old **解除B站区域限制** script if you have them — acceleration is built in, and the old unlock script conflicts with the new page.
+> Disable the old **解除B站区域限制** script if you have it; it conflicts with the new page.
 
 ## Usage
 
 1. Log in to Bilibili. VIP-only content needs a VIP account; paid content must be purchased.
-2. Open a region-locked show; an unlock panel replaces the "not available" message.
-3. Click **授权并播放 (Authorize & Play)**. You only authorize once.
+2. Open a region-locked show. The first time, an unlock panel replaces the "not available" message.
+3. Click **授权并播放 (Authorize & Play)**. You only authorize once; after that, region-locked shows play directly in Bilibili's player.
 
-Shortcuts: `Space`/`K` play/pause · `←` `→` seek 5s · `↑` `↓` volume · `F` fullscreen · `M` mute · `[` `]` speed.
+The panel only appears when you need to act (log in, authorize, or after a failed unlock); settings open from it.
 
 ## Privacy
 
@@ -58,7 +59,7 @@ Default: the community server `https://bili.nepnep.moe`. Add more in Settings; t
 
 ## Credits
 
-[realzza/bilibili-accelerator](https://github.com/realzza/bilibili-accelerator) (MIT, bundled) · [BiliRoaming](https://github.com/yujincheng08/BiliRoaming) · [ipcjs/bilibili-helper](https://github.com/ipcjs/oh-my-userscripts) · [dash.js](https://github.com/Dash-Industry-Forum/dash.js)
+[BiliRoaming](https://github.com/yujincheng08/BiliRoaming) · [ipcjs/bilibili-helper](https://github.com/ipcjs/oh-my-userscripts)
 
 ## License
 

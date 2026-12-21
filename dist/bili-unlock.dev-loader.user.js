@@ -3,14 +3,13 @@
 // @name:en      bili-unlock
 // @namespace    https://github.com/LucasYanzy/bili-unlock
 // @version      1.0.0
-// @description  B站 海外看番：解除地区限制（通过代理）+ 播放加速
-// @description:en Watch region-locked Bilibili shows from abroad via a proxy, with smoother playback.
+// @description  B站 海外看番：通过代理解除地区限制，用 B站 自己的播放器播放
+// @description:en Watch region-locked Bilibili shows from abroad via a proxy, in Bilibili's own player.
 // @author       LucasYanzy
 // @license      MIT
 // @homepageURL  https://github.com/LucasYanzy/bili-unlock
 // @supportURL   https://github.com/LucasYanzy/bili-unlock/issues
-// @match        https://*.bilibili.com/*
-// @match        https://*.bilibili.tv/*
+// @match        https://www.bilibili.com/*
 // @run-at       document-start
 // @grant        none
 // @inject-into  page

@@ -2,7 +2,7 @@
 
 # bili-unlock
 
-**在海外看 B站 番剧和影视：解除地区限制 + 播放加速，一个脚本搞定。**
+**在海外看 B站 番剧和影视：解除地区限制，直接用 B站 自己的播放器播放。**
 
 [![version](https://img.shields.io/github/v/release/LucasYanzy/bili-unlock?label=version&color=00aeec)](https://github.com/LucasYanzy/bili-unlock/releases)
 [![license](https://img.shields.io/github/license/LucasYanzy/bili-unlock?color=fb7299)](./LICENSE)
@@ -12,33 +12,23 @@
 
 [安装](#-安装) · [使用](#-使用) · [常见问题](#-常见问题) · [English](./README.en.md)
 
-<img src="docs/player.png" alt="bili-unlock 播放界面：已解锁标识、画质菜单（4K / 1080P+ / 1080P …）、倍速、加速、全屏、设置" width="820">
+<img src="docs/unlock-card.png" alt="第一次遇到地区限制时，原播放器位置出现的解锁面板" width="820">
 
 </div>
 
 > 人在海外，打开番剧却只看到“根据版权方要求，您所在的地区无法观看本片”？
-> 装上 bili-unlock，点一次「授权并播放」，就在原来的播放器位置直接开播。
+> 装上 bili-unlock，点一次「授权并播放」，B站 自己的播放器就能直接开播。
 
 ## ✨ 特性
 
 - 🔓 **解除地区限制**：被限制的番剧、电影、纪录片，通过兼容 [哔哩漫游](https://github.com/yujincheng08/BiliRoaming) 协议的代理服务器取得播放地址，大陆、港、台区自动依次尝试。
-- ⚡ **内置播放加速**：集成 [bilibili-accelerator](https://github.com/realzza/bilibili-accelerator)，自动为卡顿的视频换更快的 CDN 线路，普通视频和解锁后的视频都有效。
-- 🎬 **顺手的播放器**：最高 4K，画质按名称选（4K / 1080P+ / 1080P …），支持倍速、网页全屏、快捷键、**记住播放进度**、自动播放。
-- 🧭 **适配 2026 新版番剧页**：直接读取页面数据，不依赖已经失效的旧接口拦截；B站 页面重新渲染后自动恢复。
+- 🎬 **原生播放器**：解锁后在 B站 自己的播放器里播放，画质、倍速、弹幕、全屏、快捷键都和平时一样；页内切换剧集也会自动解锁，选集里不再显示“受限”。
+- 📥 **兼容下载脚本**：Bilibili-Evolved 等脚本的视频下载也能拿到解锁后的地址。
+- ⚡ **兼容加速脚本**：解锁后的视频走的就是 B站 播放器，海外卡顿可以搭配 [Bilibili 线程撕裂者](https://github.com/MrTangLuyao/Bilibili-thread-ripper)。
+- 🧭 **适配 2026 新版番剧页**：只改写页面自己的播放数据请求，不替换播放器，也不改动页面渲染。
 - 🔐 **授权不碰密码**：沿用你当前的 B站 登录状态，令牌只存在本浏览器；过期后自动静默续期。
 - ⚙️ **可视化设置**：代理列表可增删、排序，能一键测试“当前视频在哪台服务器能播”；授权状态一目了然。
 - 🧩 **零依赖、单文件**：Safari（Userscripts）、Chrome / Edge / Firefox（Tampermonkey、Violentmonkey）都能用。
-
-<table>
-<tr>
-<td width="50%"><img src="docs/unlock-card.png" alt="被地区限制时显示的解锁面板"></td>
-<td width="50%"><img src="docs/settings.png" alt="设置面板：账号授权、代理服务器、播放偏好、播放加速"></td>
-</tr>
-<tr>
-<td align="center">遇到地区限制时，原播放器位置出现解锁面板</td>
-<td align="center">设置：授权、代理、画质偏好、加速</td>
-</tr>
-</table>
 
 ## 📦 安装
 
@@ -48,42 +38,33 @@
      新版 Chrome / Edge 还需要在扩展详情里打开「**允许用户脚本**」。
 2. **安装脚本**：打开 👉 **[bili-unlock.user.js](https://raw.githubusercontent.com/LucasYanzy/bili-unlock/main/dist/bili-unlock.user.js)**，在弹出的页面点「安装」。
    Safari 用户在打开的页面上点地址栏旁的 Userscripts 图标，再点 Install。
-3. 刷新已经打开的 B站 页面，右下角出现 ⚡ 就说明装好了。
+3. 刷新已经打开的 B站 页面。
 
-> 如果你之前装过 **bilibili-accelerator** 或 **解除B站区域限制**，请先停用它们：本脚本已内置加速，旧的区域限制脚本也和新版页面冲突。
+> 如果你之前装过 **解除B站区域限制**，请先停用它：旧的区域限制脚本和新版页面冲突。
 
 ## 🚀 使用
 
 1. 在 B站 登录你的账号。看会员内容时，账号本身需要有大会员；付费内容需要已经购买。
-2. 打开一个被地区限制的番剧或影视页面，播放器位置会出现解锁面板。
-3. 点「**授权并播放**」。只需要授权一次，之后打开会直接播放。
+2. 打开一个被地区限制的番剧或影视页面。第一次使用时，播放器位置会出现解锁面板。
+3. 点「**授权并播放**」。只需要授权一次，之后打开被限制的页面会直接在 B站 播放器里播放。
 
-鼠标移到播放器上，顶部会出现操作栏：画质、倍速、⚡ 加速面板、网页全屏、设置。
-
-| 快捷键 | 功能 |
-| --- | --- |
-| `空格` / `K` | 播放 / 暂停 |
-| `←` `→` | 快退 / 快进 5 秒 |
-| `↑` `↓` | 音量 |
-| `F` | 全屏 |
-| `M` | 静音 |
-| `[` `]` | 减速 / 加速 |
+只有需要你操作时（登录、授权、解锁失败）才会出现面板，设置也从面板上打开。
 
 ## 🔍 工作原理
 
 ```mermaid
 flowchart LR
-    A[打开番剧页] --> B{页面数据里<br/>有地区限制?}
-    B -- 否 --> Z[不介入，只做加速]
-    B -- 是 --> C[盖上解锁面板]
-    C --> D[用当前登录状态<br/>换取 access_key]
-    D --> E[向代理请求播放地址<br/>大陆 → 港 → 台]
-    E --> F[DASH 转 MPD<br/>dash.js 播放]
-    F --> G[加速脚本优选 CDN]
+    A[打开番剧页] --> B{内嵌播放数据<br/>被地区限制?}
+    B -- 否 --> Z[不介入]
+    B -- 是 --> C[让页面改为<br/>自己请求 playview]
+    C --> D[用 access_key 向代理请求播放地址<br/>大陆 → 港 → 台]
+    D --> E[把播放地址填回<br/>playview 的返回]
+    E --> F[B站 播放器照常播放]
 ```
 
-- 2026 版番剧页由服务端渲染，被限制时页面不会再请求播放接口，所以旧脚本那套“拦截接口、替换返回”已经失效。bili-unlock 直接读取页面自带的 `__PLAYURL_HYDRATE_DATA__`，识别 `AreaLimitPanel`，拿到 ep / cid。
-- 播放地址来自代理服务器的 `/pgc/player/web/playurl`（哔哩漫游协议）。拿到的 DASH 数据会转换成 MPD，交给 [dash.js](https://github.com/Dash-Industry-Forum/dash.js) 播放，主线路之外的备用 CDN 也写进去做故障转移。
+- 2026 版番剧页由服务端渲染：内联脚本用内嵌的 `__PLAYURL_HYDRATE_DATA__` 创建播放器，被限制时这份数据带着 `AreaLimitPanel`，没有播放地址。没有可用的内嵌数据时，页面会自己创建播放器并请求 `/ogv/player/playview`，页内切换剧集也走这条路。
+- bili-unlock 让被限制的页面走后一条路，再把 playview 的返回换成代理 `/pgc/player/web/playurl`（哔哩漫游协议）给出的播放地址。播放器和加速脚本看到的都是一份正常可播放的数据。
+- 选集接口给被限制的剧集换上的“受限”角标会恢复成原来的样子；其它脚本直接请求 `/pgc/player/web/playurl`（如 Bilibili-Evolved 的下载）被拒时，同样改由代理回答。
 
 ## 🔐 授权与隐私（请先读）
 
@@ -102,10 +83,9 @@ flowchart LR
 ## ❓ 常见问题
 
 <details>
-<summary><b>没有出现解锁面板？</b></summary>
+<summary><b>页面还是显示地区限制？</b></summary>
 
 - 确认脚本管理器已启用，并允许访问 bilibili.com。Chrome / Edge 需要打开「允许用户脚本」。
-- 只有真正被地区限制的页面才会出现面板；能正常播放的视频不会被打扰。
 - 停用旧的「解除B站区域限制」脚本后再刷新页面。
 </details>
 
@@ -130,7 +110,7 @@ flowchart LR
 <details>
 <summary><b>播放卡顿？</b></summary>
 
-点操作栏上的 ⚡ 打开加速面板，可以测试并切换线路。代理只负责给出播放地址，视频本身是从 B站 CDN 直接下载的。
+代理只负责给出播放地址，视频本身是从 B站 CDN 直接下载的。海外卡顿可以装 [Bilibili 线程撕裂者](https://github.com/MrTangLuyao/Bilibili-thread-ripper)，它接管 B站 播放器的下载，解锁后的视频同样有效。
 </details>
 
 <details>
@@ -141,8 +121,6 @@ flowchart LR
 
 ## 🗺️ 路线图
 
-- [ ] 弹幕
-- [ ] 切换剧集无需刷新页面
 - [ ] 字幕（含东南亚区）
 - [ ] 发布到 Greasy Fork
 
@@ -155,14 +133,12 @@ npm run build   # 生成 dist/bili-unlock.user.js
 npm test        # 单元测试（零依赖）
 ```
 
-源码在 `src/`：`unlock.js` 负责识别和取地址，`auth.js` 负责授权，`player.js` 负责 MPD 和 dash.js，`ui.js`、`settings.js` 是界面，`main.js` 负责状态流转。`scripts/build.mjs` 把它们和 `vendor/` 里的加速脚本拼成一个用户脚本。
+源码在 `src/`：`unlock.js` 负责识别和取地址，`hook.js` 接入 B站 原生播放器，`auth.js` 负责授权，`ui.js`、`settings.js` 是界面，`main.js` 负责解锁流程。`scripts/build.mjs` 把它们拼成一个用户脚本。
 
 ## 🙏 致谢
 
-- [realzza/bilibili-accelerator](https://github.com/realzza/bilibili-accelerator)：播放加速（MIT），原样内置，许可证见 `vendor/LICENSE-bilibili-accelerator`。
 - [yujincheng08/BiliRoaming](https://github.com/yujincheng08/BiliRoaming)：解析服务器协议和公共服务器生态。
 - [ipcjs/bilibili-helper](https://github.com/ipcjs/oh-my-userscripts)（解除B站区域限制）：授权流程参考。
-- [dash.js](https://github.com/Dash-Industry-Forum/dash.js)：播放内核。
 
 ## ⚖️ 声明
 
