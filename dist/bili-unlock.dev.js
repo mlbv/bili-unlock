@@ -201,14 +201,19 @@ const auth = {
 // d：playview 接口返回的 data，或页面内嵌数据里的 result
 const isAreaBlocked = d => !!d && (d.plugins || []).some(p => p && p.name === 'AreaLimitPanel' && p.config && p.config.is_block)
 
-const playInfo = d => ({
+// drmTechType：播放器按浏览器能力选的 DRM（1 FairPlay、2 Widevine、3 BiliDRM），原样转给代理；许可证由播放器自己请求
+const playInfo = (d, drmTechType) => ({
     epId: d.supplement.ogv_episode_info.episode_id,
     cid: d.arc.cid,
     aid: d.arc.aid,
     isDrm: !!d.arc.is_drm,
+    drmTechType,
 })
 
-const playurlQuery = info => ({ avid: info.aid, cid: info.cid, ep_id: info.epId, qn: 127, fnver: 0, fnval: 4048, fourk: 1 })
+const playurlQuery = info => ({
+    avid: info.aid, cid: info.cid, ep_id: info.epId, qn: 127, fnver: 0, fnval: 4048, fourk: 1,
+    ...(info.drmTechType && { drm_tech_type: info.drmTechType }),
+})
 
 // 代理给的是 /pgc/player/web/playurl 的 result，和 playview 的 video_info 同构
 const unlockedPlayview = (d, result) => ({
@@ -701,12 +706,11 @@ async function unlock(query) {
     }
 }
 
-async function onPlayview(body) {
+async function onPlayview(body, url) {
     const d = body.code === 0 && body.data
     if (!isAreaBlocked(d)) return clearCard()
-    const info = lastInfo = playInfo(d)
+    const info = lastInfo = playInfo(d, new URL(url, location.href).searchParams.get('drm_tech_type'))
     log('blocked', JSON.stringify(info), 'auth=' + (auth.accessKey ? 1 : 0))
-    if (info.isDrm) return showCard(createLayer(), { title: '这部内容使用了 DRM 加密', text: 'bili-unlock 无法播放加密内容。' })
     if (!getCookie('DedeUserID')) return loginCard()
     let got
     try {

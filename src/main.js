@@ -77,12 +77,11 @@ async function unlock(query) {
     }
 }
 
-async function onPlayview(body) {
+async function onPlayview(body, url) {
     const d = body.code === 0 && body.data
     if (!isAreaBlocked(d)) return clearCard()
-    const info = lastInfo = playInfo(d)
+    const info = lastInfo = playInfo(d, new URL(url, location.href).searchParams.get('drm_tech_type'))
     log('blocked', JSON.stringify(info), 'auth=' + (auth.accessKey ? 1 : 0))
-    if (info.isDrm) return showCard(createLayer(), { title: '这部内容使用了 DRM 加密', text: 'bili-unlock 无法播放加密内容。' })
     if (!getCookie('DedeUserID')) return loginCard()
     let got
     try {
