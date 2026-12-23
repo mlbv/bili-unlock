@@ -1,6 +1,6 @@
 {
   "name": "bili-unlock",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Userscript: watch region-locked Bilibili content from abroad via a proxy, in Bilibili's own player.",
   "repository": "github:LucasYanzy/bili-unlock",

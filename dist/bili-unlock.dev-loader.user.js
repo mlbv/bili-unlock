@@ -2,7 +2,7 @@
 // @name         bili-unlock (dev loader)
 // @name:en      bili-unlock
 // @namespace    https://github.com/LucasYanzy/bili-unlock
-// @version      1.0.0
+// @version      1.0.1
 // @description  B站 海外看番：通过代理解除地区限制，用 B站 自己的播放器播放
 // @description:en Watch region-locked Bilibili shows from abroad via a proxy, in Bilibili's own player.
 // @author       LucasYanzy

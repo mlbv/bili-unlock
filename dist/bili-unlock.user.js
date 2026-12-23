@@ -2,7 +2,7 @@
 // @name         bili-unlock · B站解锁
 // @name:en      bili-unlock
 // @namespace    https://github.com/LucasYanzy/bili-unlock
-// @version      1.0.0
+// @version      1.0.1
 // @description  B站 海外看番：通过代理解除地区限制，用 B站 自己的播放器播放
 // @description:en Watch region-locked Bilibili shows from abroad via a proxy, in Bilibili's own player.
 // @author       LucasYanzy
@@ -20,7 +20,7 @@
 ;(function biliUnlock() {
 'use strict'
 const __BU_DEV__ = false
-const __BU_VERSION__ = '1.0.0'
+const __BU_VERSION__ = '1.0.1'
 
 // ===== src/md5.js =====
 // 精简版 MD5（RFC 1321），只用于 B站 TV 登录接口的签名。
